@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WordCode</title>
+<meta name="description" content="Turn any word into a number code, like SOS = 505, and get money amounts to send.">
+<meta name="theme-color" content="#111827">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23111827'/%3E%3Ctext x='50' y='68' font-size='52' font-family='monospace' font-weight='bold' fill='%23fbbf24' text-anchor='middle'%3E5%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f3f4f6;color:#111827;min-height:100dvh}
+main{max-width:520px;margin:auto;padding:28px 18px 56px}
+h1{margin:0;font-size:34px;letter-spacing:-.5px}
+h1 span{color:#d97706}
+.sub{color:#6b7280;margin:6px 0 22px;font-size:15px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 2px 10px #00000008}
+label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b7280}
+input{width:100%;margin-top:8px;padding:16px;font-size:26px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;border:2px solid #e5e7eb;border-radius:14px;outline:none;background:#f9fafb;color:#111827}
+input:focus{border-color:#f59e0b;background:#fff}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1px solid #e5e7eb;background:#fff;color:#374151;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer}
+.chip:active{transform:scale(.97)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mode{border:1px solid #e5e7eb;background:#fff;border-radius:14px;padding:12px;cursor:pointer;text-align:left;color:#111827}
+.mode b{display:block;font-size:14px}
+.mode small{color:#6b7280;font-size:12px;line-height:1.35;display:block;margin-top:3px}
+.mode.sel{background:#111827;color:#fff;border-color:#111827}
+.mode.sel small{color:#d1d5db}
+.result{background:#111827;color:#fff;border-radius:18px;padding:20px;margin-bottom:14px}
+.result label{color:#9ca3af}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(30px,9vw,46px);font-weight:800;letter-spacing:.06em;color:#fbbf24;word-break:break-all;line-height:1.15;margin:8px 0 4px}
+.equation{color:#d1d5db;font-family:ui-monospace,Menlo,monospace;font-size:14px;word-break:break-all}
+.copy{margin-top:16px;width:100%;border:0;border-radius:12px;padding:14px;background:#f59e0b;color:#111827;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.copy:active{transform:scale(.99)}
+.breakdown{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tile{min-width:52px;text-align:center;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:9px 6px}
+.tile b{display:block;font-size:19px}
+.tile span{font-family:ui-monospace,Menlo,monospace;color:#d97706;font-weight:800;font-size:15px}
+.tile small{display:block;color:#9ca3af;font-size:10px;margin-top:2px}
+.money{display:grid;gap:8px;margin-top:12px}
+.amount{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #e5e7eb;background:#fff;border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;width:100%;color:#111827}
+.amount b{font-size:18px;font-family:ui-monospace,Menlo,monospace}
+.amount small{color:#6b7280;text-align:right;font-size:12px}
+.amount.rec{border-color:#f59e0b;background:#fffbeb}
+.tag{background:#f59e0b;color:#111827;font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;vertical-align:2px;margin-left:6px}
+.note{color:#6b7280;font-size:13px;line-height:1.55;margin:10px 0 0}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+td{padding:6px 4px;border-bottom:1px solid #f3f4f6;font-family:ui-monospace,Menlo,monospace}
+td:first-child{font-weight:800}
+footer{text-align:center;color:#9ca3af;font-size:12px;margin-top:24px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);background:#111827;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;font-size:14px;transition:transform .3s;box-shadow:0 10px 30px #0003;z-index:9}
+.toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Word<span>Code</span></h1>
+  <p class="sub">Type a word, get its number code. Like SOS = 505.</p>
+
+  <div class="card">
+    <label for="word">Your word</label>
+    <input id="word" value="SORRY" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TYPE A WORD">
+    <div class="presets" id="presets"></div>
+    <label style="display:block;margin-top:18px">Mode</label>
+    <div class="modes">
+      <button class="mode sel" id="modeLook" type="button"><b>Lookalike</b><small>S = 5, O = 0. Letters with no lookalike use alphabet position, R = 18.</small></button>
+      <button class="mode" id="modePos" type="button"><b>Alphabet position</b><small>A = 1, B = 2, ... Z = 26. Every letter, same rule.</small></button>
+    </div>
+  </div>
+
+  <div class="result">
+    <label>Number code</label>
+    <div class="code" id="code">50181825</div>
+    <div class="equation" id="equation">SORRY = 50181825</div>
+    <button class="copy" id="copyCode" type="button">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+      Copy code
+    </button>
+  </div>
+
+  <div class="card">
+    <label>Letter by letter</label>
+    <div class="breakdown" id="breakdown"></div>
+  </div>
+
+  <div class="card">
+    <label>Send it as money</label>
+    <div class="money" id="money"></div>
+    <p class="note" id="moneyNote"></p>
+  </div>
+
+  <div class="card">
+    <label>Lookalike map used</label>
+    <table id="mapTable"></table>
+    <p class="note">Every other letter uses its alphabet position (A = 1 to Z = 26), so R = 18 and Y = 25. That is why SORRY = 5 0 18 18 25.</p>
+  </div>
+
+  <footer>WordCode · made to share a word as a number</footer>
+</main>
+<div class="toast" id="toast">Copied</div>
+
+<script>
+var LOOK = {A:'4',B:'8',E:'3',G:'6',H:'4',I:'1',L:'7',O:'0',S:'5',T:'7',Z:'2'};
+var mode = 'look';
+var $ = function(id){ return document.getElementById(id); };
+
+function letterCode(ch){
+  if(mode === 'look' && LOOK[ch]) return {code: LOOK[ch], kind:'lookalike'};
+  return {code: String(ch.charCodeAt(0) - 64), kind:'position'};
+}
+
+function convert(raw){
+  var word = raw.toUpperCase().replace(/[^A-Z ]/g,'').replace(/\s+/g,' ').trim();
+  var parts = [], digits = '', tiles = [];
+  for(var i=0;i<word.length;i++){
+    var ch = word[i];
+    if(ch === ' '){ parts.push(' '); tiles.push(null); continue; }
+    var r = letterCode(ch);
+    parts.push(r.code); digits += r.code;
+    tiles.push({ch:ch, code:r.code, kind:r.kind});
+  }
+  return {word:word, code:parts.join(''), digits:digits, tiles:tiles};
+}
+
+function moneyOptions(digits){
+  // Amounts from the code digits: full code with last 2 digits as paise,
+  // plus shorter prefixes so a long code can be sent as a small amount.
+  var out = [], seen = {};
+  for(var len=3; len<=digits.length; len++){
+    var prefix = digits.slice(0,len);
+    var value = parseInt(prefix,10) / 100;
+    if(value <= 0) continue;
+    var key = value.toFixed(2);
+    if(seen[key]) continue;
+    seen[key] = 1;
+    out.push({value:value, full: len === digits.length, prefix:prefix});
+  }
+  if(!out.length && digits){
+    out.push({value: parseInt(digits,10), full:true, prefix:digits});
+  }
+  return out;
+}
+
+function fmtINR(v){
+  return '₹' + v.toLocaleString('en-IN',{minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function toast(msg){
+  var t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+}
+
+function copyText(text, msg){
+  function done(){ toast(msg || ('Copied ' + text)); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    ta.remove(); done();
+  }
+}
+
+function render(){
+  var r = convert($('word').value);
+  $('code').textContent = r.code || '—';
+  $('equation').textContent = r.word ? (r.word + ' = ' + r.code) : 'Type a word above';
+
+  $('breakdown').innerHTML = r.tiles.map(function(t){
+    if(!t) return '<div class="tile"><b>&nbsp;</b><span>·</span><small>space</small></div>';
+    return '<div class="tile"><b>'+t.ch+'</b><span>'+t.code+'</span><small>'+t.kind+'</small></div>';
+  }).join('') || '<p class="note">Nothing yet.</p>';
+
+  var opts = moneyOptions(r.digits);
+  $('money').innerHTML = opts.map(function(o,i){
+    var rec = i === 0;
+    var label = o.full ? 'full code, last 2 digits as paise' : 'first digits ' + o.prefix;
+    return '<button type="button" class="amount'+(rec?' rec':'')+'" data-amt="'+o.value.toFixed(2)+'">' +
+      '<b>'+fmtINR(o.value)+(rec?'<span class="tag">SEND THIS</span>':'')+'</b>' +
+      '<small>'+label+'<br>tap to copy</small></button>';
+  }).join('') || '<p class="note">Type a word to see amounts.</p>';
+
+  $('moneyNote').textContent = opts.length
+    ? 'Smallest amount keeps the first digits of the code, so it stays readable without sending big money. Tap any amount to copy it, then paste it in your UPI app.'
+    : '';
+
+  var btns = document.querySelectorAll('.amount');
+  for(var i=0;i<btns.length;i++){
+    btns[i].addEventListener('click', function(){
+      copyText(this.getAttribute('data-amt'), 'Copied ₹' + this.getAttribute('data-amt'));
+    });
+  }
+}
+
+['SOS','SORRY','HELLO','LOVE','THANKS','MISS YOU'].forEach(function(w){
+  var b = document.createElement('button');
+  b.type='button'; b.className='chip'; b.textContent=w;
+  b.addEventListener('click', function(){ $('word').value=w; render(); });
+  $('presets').appendChild(b);
+});
+
+$('word').addEventListener('input', render);
+$('modeLook').addEventListener('click', function(){
+  mode='look'; $('modeLook').classList.add('sel'); $('modePos').classList.remove('sel'); render();
+});
+$('modePos').addEventListener('click', function(){
+  mode='pos'; $('modePos').classList.add('sel'); $('modeLook').classList.remove('sel'); render();
+});
+$('copyCode').addEventListener('click', function(){
+  var r = convert($('word').value);
+  if(r.code) copyText(r.code);
+});
+
+$('mapTable').innerHTML = Object.keys(LOOK).sort().map(function(k){
+  return '<tr><td>'+k+'</td><td>= '+LOOK[k]+'</td></tr>';
+}).join('');
+
+render();
+</script>
+</body>
+</html>
